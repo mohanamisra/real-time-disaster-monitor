@@ -33,6 +33,7 @@ const Jobs = () => {
                 setJobList(jobs.map(job => ({
                     title: job.title,
                     source: job.source,
+                    location: job.location,
                     closing: formatClosingDate(job.closing),
                     url: job.url,
                 })));
@@ -41,7 +42,7 @@ const Jobs = () => {
             .catch(fetchError => {
                 if (cancelled) return;
                 console.error('Error fetching jobs', fetchError);
-                setError(describeError(fetchError, 'Live job listings from ReliefWeb are unavailable right now. Please check back later.'));
+                setError(describeError(fetchError, 'Live job listings from UN Careers are unavailable right now. Please check back later.'));
                 setStatus('error');
             });
         return () => {
@@ -94,11 +95,11 @@ const Jobs = () => {
                     )}
                 />
 
-                <p>Provide assistance and relief to disaster-affected individuals.</p>
+                <p>Provide assistance and relief to disaster-affected individuals. Live UN openings in India are listed first, followed by UN humanitarian roles elsewhere.</p>
                 {status === 'loading' && <p className="jobs-status">Loading relief jobs…</p>}
                 {status === 'error' && <p className="jobs-status">{error}</p>}
                 {status === 'done' && jobsList.length === 0 && (
-                    <p className="jobs-status">No open relief jobs in India are listed on ReliefWeb right now.</p>
+                    <p className="jobs-status">No open UN relief roles are listed right now.</p>
                 )}
                 <ul className="jobs">
                     {jobsList.map((job, index) => (
@@ -111,6 +112,7 @@ const Jobs = () => {
                                                                                          aria-label="third-party link to apply to the jobs">(Click to Apply)</a></span>
                             </div>
                             <span className="source"><span className="label">Employer</span>: {job.source}</span>
+                            <span className="location"><span className="label">Location</span>: {job.location}</span>
                             <span className="closing"><span className="label">Apply by</span>: {job.closing}</span>
                         </li>
                     ))}

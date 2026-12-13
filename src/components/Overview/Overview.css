@@ -27,3 +27,8 @@ li {
     margin: 20px auto;
     border-bottom: 3px solid #999999;
 }
+.overview-source {
+    font-size: 0.8rem;
+    color: #555555;
+    margin-top: -8px;
+}

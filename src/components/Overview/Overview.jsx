@@ -9,6 +9,7 @@ import './Overview.css'
 const Overview = () => {
     const [totalDisasterCount, setTotalDisasterCount] = useState(null);
     const [ongoingDisasterCount, setOngoingDisasterCount] = useState(null);
+    const [ongoingEvents, setOngoingEvents] = useState([]);
     const [disasterError, setDisasterError] = useState(null);
     const [numShelters, setNumShelters] = useState(null);
     const [totalHospitalsCount, setTotalHospitalsCount] = useState(null);
@@ -58,6 +59,7 @@ const Overview = () => {
                 if (cancelled) return;
                 setTotalDisasterCount(summary.total);
                 setOngoingDisasterCount(summary.ongoing);
+                setOngoingEvents(summary.ongoingEvents || []);
             })
             .catch(error => {
                 if (cancelled) return;
@@ -70,8 +72,8 @@ const Overview = () => {
     }, []);
 
     // Shows a placeholder while loading and a hoverable "N/A" if the request failed.
-    const renderCount = (count) => {
-        if (count !== null) return count;
+    const renderCount = (count, tooltip) => {
+        if (count !== null) return <span title={tooltip}>{count}</span>;
         if (disasterError) return <span title={disasterError}>N/A</span>;
         return '…';
     };
@@ -81,8 +83,8 @@ const Overview = () => {
             <h2>General Overview</h2>
             <div className="content">
                 <ul>
-                    <li>Total Disasters Count: <span className="data">{renderCount(totalDisasterCount)}</span></li>
-                    <li>Ongoing Disasters: <span className="data">{renderCount(ongoingDisasterCount)}</span></li>
+                    <li>Disasters in the Past 12 Months: <span className="data">{renderCount(totalDisasterCount)}</span></li>
+                    <li>Ongoing Disasters: <span className="data">{renderCount(ongoingDisasterCount, ongoingEvents.map(event => `${event.type}: ${event.name}`).join('\n'))}</span></li>
                         {/*<li>Total People Affected Currently (estimated): <span*/}
                         {/*    className="data">{numAffected}</span></li>*/}
                     <li>No. of Active Shelters near Ongoing Disasters
@@ -98,6 +100,7 @@ const Overview = () => {
                         <span className="data">{NDMABudget}+ Cr (INR)</span>
                     </li>
                 </ul>
+                <p className="overview-source">Disaster counts: <a href="https://www.gdacs.org/" target="_blank" rel="noopener noreferrer">Global Disaster Alert and Coordination System (GDACS)</a></p>
             </div>
             <div className = "border"></div>
         </section>

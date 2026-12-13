@@ -1,17 +1,19 @@
 import { api } from './api.js';
 
-// ReliefWeb retired API v1 (it now answers HTTP 410) and only accepts
-// pre-approved appnames, so these calls go through the backend, which talks to
-// ReliefWeb API v2 with the approved appname kept in its environment.
+// Both calls go through the backend, which uses free, keyless public sources:
+// GDACS (UN / European Commission) for disasters and the official UN Careers
+// feed for jobs. ReliefWeb was dropped: its API now requires an approved appname.
 
-// Resolves to { total, ongoing } disaster counts for India.
+// Resolves to { total, ongoing, since, ongoingEvents: [{ type, name, alertLevel, url }] }
+// for disasters affecting India in the past 12 months.
 export const fetchDisasterSummary = async () => {
     const response = await api.get('/disasters/summary');
     return response.data;
 };
 
-// Resolves to [{ id, title, source, closing, url }] for relief jobs in India.
-// `closing` is an ISO 8601 date string or null.
+// Resolves to [{ id, title, source, location, closing, url, inIndia }]:
+// UN openings based in India first, then UN humanitarian roles elsewhere.
+// `closing` is a YYYY-MM-DD date string or null.
 export const fetchJobs = async () => {
     const response = await api.get('/jobs');
     return response.data;

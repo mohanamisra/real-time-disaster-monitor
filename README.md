@@ -18,12 +18,12 @@ This project has been built in order to help users monitor the various natural d
 ### Project Structure
 
 #### General Overview Section:
-- Uses the ReliefWeb API (v2, called through the backend with an approved appname) to return the total and ongoing disasters in India
+- Uses the GDACS API (Global Disaster Alert and Coordination System, run by the UN and the European Commission), through the backend, to count disasters affecting India in the past 12 months and those still ongoing
 - OpenStreetMap (OSM) API returns the total number of hospitals near disaster-prone zones and schools vulnerable to disaster
 - The NDMA budget reference can be checked in <a href = "https://www.indiabudget.gov.in/doc/eb/allsbe.pdf">this document provided by the Government of India</a>
 
 #### Help Out Section:
-- Uses the ReliefWeb API (v2, through the backend) to return the jobs available in India to provide assistance to disaster victims
+- Uses the official UN Careers job feed, through the backend, to list UN openings in India first, followed by UN humanitarian and emergency roles elsewhere
 - Received data is formatted to suit the user's needs in terms of dates, time and responsiveness
 
 #### The Map Section:
