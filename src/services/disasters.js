@@ -1,22 +1,18 @@
-import axios from 'axios';
+import { api } from './api.js';
 
-const BASE_URL = "https://api.reliefweb.int/v1";
+// ReliefWeb retired API v1 (it now answers HTTP 410) and only accepts
+// pre-approved appnames, so these calls go through the backend, which talks to
+// ReliefWeb API v2 with the approved appname kept in its environment.
 
-export const fetchAllDisasters = async () => {
-    return await axios.get("https://api.reliefweb.int/v1/disasters?appname=iammohanamisra&profile=list&preset=latest&slim=1&query%5Bvalue%5D=country.id%3A119&query%5Boperator%5D=AND");
+// Resolves to { total, ongoing } disaster counts for India.
+export const fetchDisasterSummary = async () => {
+    const response = await api.get('/disasters/summary');
+    return response.data;
 };
 
-export const fetchOngoingDisasters = async() => {
-    return await axios
-        .get(`${BASE_URL}/disasters?appname=iammohanamisra&profile=list&preset=latest&slim=1&query%5Bvalue%5D=country.id%3A119+AND+status%3Acurrent&query%5Boperator%5D=AND`);
-}
-
-export const fetchDisasterReport = async (disasterID) => {
-    return await axios
-        .get(`${BASE_URL}/reports?appname=iammohanamisra&profile=list&preset=latest&slim=1&query%5Bvalue%5D=country.id%3A119+AND+disaster.id%3A${disasterID}&query%5Boperator%5D=AND`)
-}
-
-export const fetchJobs = async (disasterID) => {
-    return await axios
-        .get(`${BASE_URL}/jobs?appname=iammohanamisra&profile=list&preset=latest&slim=1&query%5Bvalue%5D=country.id%3A119&query%5Boperator%5D=AND`)
-}
+// Resolves to [{ id, title, source, closing, url }] for relief jobs in India.
+// `closing` is an ISO 8601 date string or null.
+export const fetchJobs = async () => {
+    const response = await api.get('/jobs');
+    return response.data;
+};

@@ -1,36 +1,52 @@
 import React from 'react';
 import { useEffect, useState } from "react";
 import { fetchJobs } from "../../services/index.js";
+import { describeError } from "../../services/api.js";
 import Autocomplete, { createFilterOptions } from '@mui/material/Autocomplete';
 import './Jobs.css';
 import TextField from "@mui/material/TextField";
 
 const filter = createFilterOptions();
 
+// "2027-01-15T00:00:00+00:00" -> "15/01/2027" (Indian date order).
+const formatClosingDate = (isoDate) => {
+    if (!isoDate) return 'Open until filled';
+    const [year, month, day] = isoDate.substring(0, 10).split('-');
+    return `${day}/${month}/${year}`;
+};
+
+const openJob = (url) => {
+    window.open(url, '_blank', 'noopener,noreferrer');
+};
+
 const Jobs = () => {
     const [jobsList, setJobList] = useState([]);
     const [value, setValue] = useState(null);
+    const [status, setStatus] = useState('loading');
+    const [error, setError] = useState(null);
 
     useEffect(() => {
+        let cancelled = false;
         fetchJobs()
-            .then(response => {
-                const newJobsList = [];
-                response.data.data.forEach(job => {
-                    let date = job.fields.date.closing.substring(0, 10);
-                    date = date.replaceAll("-", "/");
-                    let dateVals = date.split("/");
-                    dateVals = dateVals.reverse();
-                    let jobDate = dateVals.join("/");
-                    const newJob = {
-                        title: job.fields.title,
-                        source: job.fields.source[0].name,
-                        closing: jobDate,
-                        url: job.fields.url,
-                    };
-                    newJobsList.push(newJob);
-                });
-                setJobList(newJobsList);
+            .then(jobs => {
+                if (cancelled) return;
+                setJobList(jobs.map(job => ({
+                    title: job.title,
+                    source: job.source,
+                    closing: formatClosingDate(job.closing),
+                    url: job.url,
+                })));
+                setStatus('done');
+            })
+            .catch(fetchError => {
+                if (cancelled) return;
+                console.error('Error fetching jobs', fetchError);
+                setError(describeError(fetchError, 'Live job listings from ReliefWeb are unavailable right now. Please check back later.'));
+                setStatus('error');
             });
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     return (
@@ -41,37 +57,25 @@ const Jobs = () => {
                     value={value}
                     onChange={(event, newValue) => {
                         if (newValue && newValue.url) {
-                            // Redirect to the job URL
-                            window.location.href = newValue.url;
+                            openJob(newValue.url);
+                            setValue(null);
                         } else if (typeof newValue === 'string') {
                             setValue({
                                 title: newValue,
-                            });
-                        } else if (newValue && newValue.inputValue) {
-                            setValue({
-                                title: newValue.inputValue,
                             });
                         } else {
                             setValue(newValue);
                         }
                     }}
-                    filterOptions={(options, params) => {
-                        const filtered = filter(options, params);
-                        const { inputValue } = params;
-                        const isExisting = options.some((option) => inputValue === option.title);
-                        return filtered;
-                    }}
+                    filterOptions={(options, params) => filter(options, params)}
                     selectOnFocus
                     clearOnBlur
                     handleHomeEndKeys
-                    id="free-solo-with-text-demo"
+                    id="job-search"
                     options={jobsList}
                     getOptionLabel={(option) => {
                         if (typeof option === 'string') {
                             return option;
-                        }
-                        if (option.inputValue) {
-                            return option.inputValue;
                         }
                         return option.title;
                     }}
@@ -91,12 +95,19 @@ const Jobs = () => {
                 />
 
                 <p>Provide assistance and relief to disaster-affected individuals.</p>
+                {status === 'loading' && <p className="jobs-status">Loading relief jobs…</p>}
+                {status === 'error' && <p className="jobs-status">{error}</p>}
+                {status === 'done' && jobsList.length === 0 && (
+                    <p className="jobs-status">No open relief jobs in India are listed on ReliefWeb right now.</p>
+                )}
                 <ul className="jobs">
                     {jobsList.map((job, index) => (
                         <li className="job-card" key={index}>
                             <div className="card-top">
                                 <span className="title">{job.title}</span>
                                 <span className="url"><span className="label"></span> <a href={job.url}
+                                                                                         target="_blank"
+                                                                                         rel="noopener noreferrer"
                                                                                          aria-label="third-party link to apply to the jobs">(Click to Apply)</a></span>
                             </div>
                             <span className="source"><span className="label">Employer</span>: {job.source}</span>

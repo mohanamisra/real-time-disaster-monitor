@@ -22,7 +22,7 @@
     border-radius: 4px;
     margin-top: 10px;
     padding: 8px;
-    height: 40%;
+    min-height: 40%;
     width: 85%;
     color: #777777;
     font-style: italic;
@@ -44,4 +44,21 @@
     font-size: 1.5rem;
     font-weight: 700;
     color: #333333;
+}
+.predictor .place {
+    font-weight: 600;
+    text-align: right;
+}
+
+.predictor .display > .attribution {
+    justify-content: flex-start;
+    gap: 4px;
+    font-size: 0.75rem;
+    color: #555555;
+    margin-top: 6px;
+}
+
+.submit-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
 }

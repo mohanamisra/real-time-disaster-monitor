@@ -18,26 +18,25 @@ This project has been built in order to help users monitor the various natural d
 ### Project Structure
 
 #### General Overview Section:
-- Uses the ReliefWeb API to return the total and ongoing disasters in India
+- Uses the ReliefWeb API (v2, called through the backend with an approved appname) to return the total and ongoing disasters in India
 - OpenStreetMap (OSM) API returns the total number of hospitals near disaster-prone zones and schools vulnerable to disaster
 - The NDMA budget reference can be checked in <a href = "https://www.indiabudget.gov.in/doc/eb/allsbe.pdf">this document provided by the Government of India</a>
 
 #### Help Out Section:
-- Uses the ReliefWeb API to return the jobs available in India to provide assistance to disaster victims
+- Uses the ReliefWeb API (v2, through the backend) to return the jobs available in India to provide assistance to disaster victims
 - Received data is formatted to suit the user's needs in terms of dates, time and responsiveness
 
 #### The Map Section:
 - Uses React Leaflet, which serves as a wrapper over Leaflet maps, to display the map
 - Disaster-prone zones' geocoding and retrieval is both done using the OSM API
-- <b>In case the nearest hospitals aren't retrieved</b> fast enough, it is probably due to API latency problems, possibly due to too many or too few hospitals near that particular area
+- Clicking a marker counts hospitals within 5 km using the OSM Overpass API (nodes, ways and relations), falling back to a second public Overpass instance when the main one is busy
+- <b>In case the nearest hospitals aren't retrieved</b>, the public Overpass servers are probably rate-limiting requests; close the popup and click the marker again to retry
 - Disaster-prone zones have been identified manually due to absence of relevant API's to do the task
 
 #### Heatwave Predictor and Storm Predictor Tools:
-- Geocoding and weather data retrieved through OpenWeather API
-- The API free tier has a usage cap, if the tool is <b>not returning the required data</b>, then it is possibly due to:
-  - The free-tier API latency
-  - The free-tier API usage cap (might have been blown by bad state actors)
-  - Cap on free-tier server hosting at Render (which is where the backend is deployed for this project)
+- Geocoding and weather data retrieved through the OpenWeather API via the backend, which falls back to the keyless Open-Meteo API if OpenWeather is unavailable (elevation comes from OpenTopoData, with the same Open-Meteo fallback)
+- The backend is hosted on Render's free tier, which sleeps when idle, so <b>the first request can take up to a minute</b> while it wakes up
+- The storm predictor uses the full IMD intensity scale, from Low Pressure up to Super Cyclone
 - You can review the methodology used to predict the output by clicking on "citations"
 
 #### AI Damage Assessor

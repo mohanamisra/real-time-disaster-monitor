@@ -1,6 +1,7 @@
 import React from 'react';
 import {useState, useEffect} from 'react'
-import {fetchAllDisasters, fetchOngoingDisasters} from "../../services/index.js";
+import {fetchDisasterSummary} from "../../services/index.js";
+import {describeError} from "../../services/api.js";
 import {fetchAffectedHospitals, fetchAffectedSchools, fetchNearbyShelters} from "../../services/nearby.js";
 import {earthquakeLocations, cycloneLocations, landslideLocations, NDMABudget} from "../../services/data.js";
 import './Overview.css'
@@ -8,6 +9,7 @@ import './Overview.css'
 const Overview = () => {
     const [totalDisasterCount, setTotalDisasterCount] = useState(null);
     const [ongoingDisasterCount, setOngoingDisasterCount] = useState(null);
+    const [disasterError, setDisasterError] = useState(null);
     const [numShelters, setNumShelters] = useState(null);
     const [totalHospitalsCount, setTotalHospitalsCount] = useState(null);
     const [totalSchoolsCount, setTotalSchoolsCount] = useState(null);
@@ -50,24 +52,37 @@ const Overview = () => {
     };
 
     useEffect(() => {
-        fetchAllDisasters()
-            .then(response => {
-                setTotalDisasterCount(response.data.totalCount)
+        let cancelled = false;
+        fetchDisasterSummary()
+            .then(summary => {
+                if (cancelled) return;
+                setTotalDisasterCount(summary.total);
+                setOngoingDisasterCount(summary.ongoing);
+            })
+            .catch(error => {
+                if (cancelled) return;
+                console.error('Error fetching disaster counts', error);
+                setDisasterError(describeError(error));
             });
-
-        fetchOngoingDisasters()
-            .then(response => {
-                    setOngoingDisasterCount(response.data.totalCount)
-            });
+        return () => {
+            cancelled = true;
+        };
     }, []);
+
+    // Shows a placeholder while loading and a hoverable "N/A" if the request failed.
+    const renderCount = (count) => {
+        if (count !== null) return count;
+        if (disasterError) return <span title={disasterError}>N/A</span>;
+        return '…';
+    };
 
     return (
         <section className = "overview">
             <h2>General Overview</h2>
             <div className="content">
                 <ul>
-                    <li>Total Disasters Count: <span className="data">{totalDisasterCount}</span></li>
-                    <li>Ongoing Disasters: <span className="data">{ongoingDisasterCount}</span></li>
+                    <li>Total Disasters Count: <span className="data">{renderCount(totalDisasterCount)}</span></li>
+                    <li>Ongoing Disasters: <span className="data">{renderCount(ongoingDisasterCount)}</span></li>
                         {/*<li>Total People Affected Currently (estimated): <span*/}
                         {/*    className="data">{numAffected}</span></li>*/}
                     <li>No. of Active Shelters near Ongoing Disasters

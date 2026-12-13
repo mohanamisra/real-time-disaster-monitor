@@ -1,16 +1,16 @@
 import React, {useState} from 'react';
-import Box from '@mui/material/Box';
 import TextField from '@mui/material/TextField';
 import './HeatWavePredictor.css'
-import axios from "axios";
-import {fetchHeatWaveReport, fetchLocationCoords, fetchWeather} from "../../services/weather.js";
+import {fetchElevation, fetchLocationCoords, fetchWeather} from "../../services/weather.js";
+import {describeError} from "../../services/api.js";
+import {classifyHeatwave} from "../../services/classifiers.js";
 
 const HeatWavePredictor = () => {
     const [locationInput, setLocationInput] = useState('');
-    const [submitted, setSubmitted] = useState(false);
-    const [maxTemp, setMaxTemp] = useState(null);
-    const [elevation, setElevation] = useState(null);
-    const [heatwave, setHeatwave] = useState(null);
+    // 'idle' | 'loading' | 'done' | 'error'
+    const [status, setStatus] = useState('idle');
+    const [error, setError] = useState(null);
+    const [report, setReport] = useState(null);
 
     const handleInputChange = (e) => {
         let newLocationInput = e.target.value.toLowerCase();
@@ -18,80 +18,63 @@ const HeatWavePredictor = () => {
         setLocationInput(newLocationInput);
     }
 
-    const handleSubmit = (e) => {
-        fetchLocationCoords(locationInput)
-            .then(response => {
-                const lat = response.data[0].lat;
-                const long = response.data[0].lon;
-
-                fetchWeather(lat, long)
-                    .then(response => {
-                        const max_temp = response.data.main.temp_max;
-                        fetchHeatWaveReport(lat, long)
-                            .then(response => {
-                                const new_elevation = response.data.results[0].elevation;
-                                setMaxTemp(max_temp);
-                                setElevation(new_elevation);
-                                displayHeatwaveReport(max_temp, new_elevation);
-                            })
-                            .catch(error => {
-                                // MOCK DATA FOR DEV
-                                alert("Unfortunately OpenWeather's API has reached its usage quota for the month. Mock weather data will be displayed to demonstrate the tool functionality. Other calculations remain as fair as ever!")
-                                const lat = 28.6517178;
-                                const long = 77.2219388;
-                                const max_temp = 15;
-                                const new_elevation = 226;
-                                setMaxTemp(max_temp);
-                                setElevation(new_elevation);
-                                displayHeatwaveReport(max_temp, new_elevation);
-                            });
-                    })
-                    .catch(error => {
-                    // MOCK DATA FOR DEV
-                    alert("Unfortunately OpenWeather's API has reached its usage quota for the month. Mock weather data will be displayed to demonstrate the tool functionality. Other calculations remain as fair as ever!")
-                    const lat = 28.6517178;
-                    const long = 77.2219388;
-                    const max_temp = 15;
-                    const new_elevation = 226;
-                    setMaxTemp(max_temp);
-                    setElevation(new_elevation);
-                    displayHeatwaveReport(max_temp, new_elevation);
-                });
-            })
-            .catch(error => {
-                // MOCK DATA FOR DEV
-                alert("Unfortunately OpenWeather's API has reached its usage quota for the month. Mock weather data will be displayed to demonstrate the tool functionality. Other calculations remain as fair as ever!")
-                const lat = 28.6517178;
-                const long = 77.2219388;
-                const max_temp = 15;
-                const new_elevation = 226;
-                setMaxTemp(max_temp);
-                setElevation(new_elevation);
-                displayHeatwaveReport(max_temp, new_elevation);
+    const handleSubmit = async () => {
+        const location = locationInput.trim();
+        if (!location) {
+            setError('Please enter a city name.');
+            setStatus('error');
+            return;
+        }
+        setStatus('loading');
+        setError(null);
+        try {
+            const place = await fetchLocationCoords(location);
+            const [weather, elevation] = await Promise.all([
+                fetchWeather(place.lat, place.lon),
+                fetchElevation(place.lat, place.lon),
+            ]);
+            const maxTemp = weather.main.temp_max;
+            setReport({
+                place: [place.name, place.state].filter(Boolean).join(', '),
+                maxTemp,
+                elevation,
+                verdict: classifyHeatwave(maxTemp, elevation),
+                source: weather.source,
             });
-        setSubmitted(true);
+            setStatus('done');
+        } catch (submitError) {
+            console.error('Heat wave prediction failed', submitError);
+            setError(describeError(submitError, 'Weather data is unavailable right now. Please try again in a few minutes.'));
+            setStatus('error');
+        }
     }
 
-    const displayHeatwaveReport = (max_temp, elevation) => {
-        let tempHeatwave = "";
-        if(elevation >= 600) {
-            if(max_temp >= 30) {
-                tempHeatwave = "Heatwave Likely";
-            }
-            else {
-                tempHeatwave = "Heatwave Not Likely";
-            }
+    const renderReport = () => {
+        if (status === 'loading') {
+            return (
+                <div className="heat-wave-report">
+                    Fetching weather data… The server can take up to a minute to wake up on the first request.
+                </div>
+            );
         }
-        else {
-            if(max_temp >= 40) {
-                tempHeatwave = "Heatwave Likely";
-            }
-            else {
-                tempHeatwave = "Heatwave Not Likely";
-            }
+        if (status === 'error') {
+            return <div className="heat-wave-report">{error}</div>;
         }
-        setHeatwave(tempHeatwave);
-    }
+        if (status === 'done') {
+            return (
+                <div className="heat-wave-report display">
+                    <span>Location: <span className="place">{report.place}</span></span>
+                    <span>Elevation: <span className="elevation">{Math.round(report.elevation)}m<br/></span></span>
+                    <span>Max Temperature: <span className="temp">{report.maxTemp}&deg;C<br/></span></span>
+                    <span><span className="status">{report.verdict}<br/></span></span>
+                    {report.source === 'open-meteo' && (
+                        <span className="attribution">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a></span>
+                    )}
+                </div>
+            );
+        }
+        return <div className="heat-wave-report">Input a location name and click submit to see results.</div>;
+    };
 
     return (
         <div className="heat-wave-predictor predictor">
@@ -103,26 +86,20 @@ const HeatWavePredictor = () => {
                 <span className= "label">Step 4 (optional)</span>: Verify our prediction sources at <a href = "https://internal.imd.gov.in/section/nhac/dynamic/Definition.pdf">citations</a>.<br/>
             </p>
             <TextField
-                id="outlined-basic"
+                id="heat-wave-location"
                 label="Enter your city/closest city name"
                 variant="outlined"
                 size="small"
                 style={{width: "85%", marginTop: "16px"}}
                 value={locationInput}
-                onChange={handleInputChange}/>
+                onChange={handleInputChange}
+                onKeyDown={(e) => { if (e.key === 'Enter') handleSubmit(); }}/>
             <button
                 className="submit-button"
-                onClick={handleSubmit}>
-                Submit</button>
-            {submitted ? (
-                <div className = "heat-wave-report display">
-                    <span>Elevation: <span className = "elevation">{elevation}m<br/></span></span>
-                    <span>Max Temperature: <span className = "temp">{maxTemp}&deg;C<br/></span></span>
-                    <span><span className="status">{heatwave}<br/></span></span>
-                </div>
-            ) : (
-                <div className = "heat-wave-report">Input a location name and click submit to see results.</div>
-            )}
+                onClick={handleSubmit}
+                disabled={status === 'loading'}>
+                {status === 'loading' ? 'Loading…' : 'Submit'}</button>
+            {renderReport()}
         </div>
     );
 };

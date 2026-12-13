@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { fetchLocationCoords, fetchWeather } from "../../services/weather.js";
+import { describeError } from "../../services/api.js";
+import { classifyStorm } from "../../services/classifiers.js";
 import TextField from "@mui/material/TextField";
 import "./StormPredictor.css";
 
 const StormPredictor = () => {
     const [locationInput, setLocationInput] = useState('');
-    const [submitted, setSubmitted] = useState(false);
-    const [windSpeed, setWindSpeed] = useState(null);
-    const [storm, setStorm] = useState(null);
+    // 'idle' | 'loading' | 'done' | 'error'
+    const [status, setStatus] = useState('idle');
+    const [error, setError] = useState(null);
+    const [report, setReport] = useState(null);
 
     const handleInputChange = (e) => {
         let newLocationInput = e.target.value.toLowerCase();
@@ -15,49 +18,58 @@ const StormPredictor = () => {
         setLocationInput(newLocationInput);
     };
 
-    const handleSubmit = () => {
-        fetchLocationCoords(locationInput)
-            .then(response => {
-                const lat = response.data[0].lat;
-                const long = response.data[0].lon;
-
-                fetchWeather(lat, long)
-                    .then(response => {
-                        const wind_speed = ((response.data.wind.speed * 3.6).toFixed(3));
-                        setWindSpeed(wind_speed);
-
-                        let newStorm = "";
-                        if (wind_speed < 31)
-                            newStorm = "Low Pressure";
-                        else if (wind_speed >= 31 && wind_speed < 49)
-                            newStorm = "Depression";
-                        else if (wind_speed >= 49 && wind_speed < 61)
-                            newStorm = "Deep Depression";
-                        else if (wind_speed >= 61 && wind_speed < 88)
-                            newStorm = "Cyclonic Storm";
-                        else if (wind_speed >= 88 && wind_speed < 117)
-                            newStorm = "Severe Cyclonic Storm";
-                        else if (wind_speed > 221)
-                            newStorm = "Super Cyclone";
-
-                        setStorm(newStorm);
-                    })
-                    .catch(error => {
-                        // MOCK DATA FOR DEV
-                        alert("Unfortunately OpenWeather's API has reached its usage quota for the month. Mock weather data will be displayed to demonstrate the tool functionality. Other calculations remain as fair as ever!")
-                        const newWindSpeed = 999.999;
-                        setWindSpeed(newWindSpeed);
-                        setStorm("Cyclonic Storm")
-                    });
-            })
-            .catch(error => {
-                // MOCK DATA FOR DEV
-                alert("Unfortunately OpenWeather's API has reached its usage quota for the month. Mock weather data will be displayed to demonstrate the tool functionality. Other calculations remain as fair as ever!")
-                const newWindSpeed = 999.999;
-                setWindSpeed(newWindSpeed);
-                setStorm("Cyclonic Storm")
+    const handleSubmit = async () => {
+        const location = locationInput.trim();
+        if (!location) {
+            setError('Please enter a city name.');
+            setStatus('error');
+            return;
+        }
+        setStatus('loading');
+        setError(null);
+        try {
+            const place = await fetchLocationCoords(location);
+            const weather = await fetchWeather(place.lat, place.lon);
+            // The API reports wind speed in metres per second; IMD bands use km/h.
+            const windSpeedKmph = weather.wind.speed * 3.6;
+            setReport({
+                place: [place.name, place.state].filter(Boolean).join(', '),
+                windSpeed: windSpeedKmph.toFixed(1),
+                verdict: classifyStorm(windSpeedKmph),
+                source: weather.source,
             });
-        setSubmitted(true);
+            setStatus('done');
+        } catch (submitError) {
+            console.error('Storm prediction failed', submitError);
+            setError(describeError(submitError, 'Weather data is unavailable right now. Please try again in a few minutes.'));
+            setStatus('error');
+        }
+    };
+
+    const renderReport = () => {
+        if (status === 'loading') {
+            return (
+                <div className="storm-report">
+                    Fetching weather data… The server can take up to a minute to wake up on the first request.
+                </div>
+            );
+        }
+        if (status === 'error') {
+            return <div className="storm-report">{error}</div>;
+        }
+        if (status === 'done') {
+            return (
+                <div className="storm-report display">
+                    <span>Location: <span className="place">{report.place}</span></span>
+                    <span>Wind Speed: <span className="wind">{report.windSpeed} kmph<br /></span></span>
+                    <span><span className="status">{report.verdict}<br /></span></span>
+                    {report.source === 'open-meteo' && (
+                        <span className="attribution">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a></span>
+                    )}
+                </div>
+            );
+        }
+        return <div className="storm-report">Input a location name and click submit to see results.</div>;
     };
 
     return (
@@ -70,27 +82,22 @@ const StormPredictor = () => {
                 <span className="label">Step 4 (optional)</span>: Verify our prediction sources at <a href="https://ndma.gov.in/Natural-Hazards/Cyclone">citations</a>.<br />
             </p>
             <TextField
-                id="outlined-basic"
+                id="storm-location"
                 label="Enter your city/closest city name"
                 variant="outlined"
                 size="small"
                 style={{ width: "85%", marginTop: "16px" }}
                 value={locationInput}
                 onChange={handleInputChange}
+                onKeyDown={(e) => { if (e.key === 'Enter') handleSubmit(); }}
             />
             <button
                 className="submit-button"
-                onClick={handleSubmit}>
-                Submit
+                onClick={handleSubmit}
+                disabled={status === 'loading'}>
+                {status === 'loading' ? 'Loading…' : 'Submit'}
             </button>
-            {submitted ? (
-                <div className="storm-report display">
-                    <span>Wind Speed: <span className="wind">{windSpeed} kmph<br /></span></span>
-                    <span><span className="status">{storm}<br /></span></span>
-                </div>
-            ) : (
-                <div className="storm-report">Input a location name and click submit to see results.</div>
-            )}
+            {renderReport()}
         </div>
     );
 };

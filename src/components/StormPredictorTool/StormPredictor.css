@@ -3,7 +3,7 @@
     border-radius: 4px;
     margin-top: 10px;
     padding: 8px;
-    height: 40%;
+    min-height: 40%;
     width: 85%;
     color: #777777;
     font-style: italic;

@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useState} from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import {fetchNearbyHospitals} from "../../services/nearby.js";
 import {earthquakeLocations, cycloneLocations, landslideLocations} from "../../services/data.js";
@@ -38,18 +38,39 @@ const landslideIcon = new L.Icon({
 const Map = () => {
     const indiaPosition = [22.3511148, 78.6677428];
     const zoomLevel = 5;
-    const [hospitalCount, setHospitalCount] = useState(null);
-    const [selectedLocation, setSelectedLocation] = useState(null);
-
+    // Nearby-hospital lookups, keyed by "lat,long":
+    // { status: 'loading' | 'done' | 'error', count }
+    const [hospitalLookups, setHospitalLookups] = useState({});
 
     const handleMarkerClick = async (latitude, longitude) => {
+        const key = `${latitude},${longitude}`;
+        const existing = hospitalLookups[key];
+        // Reuse finished or in-flight lookups; retry ones that failed.
+        if (existing && existing.status !== 'error') return;
+
+        setHospitalLookups(prev => ({ ...prev, [key]: { status: 'loading' } }));
         try {
             const count = await fetchNearbyHospitals(latitude, longitude);
-            setHospitalCount(count);
-            setSelectedLocation([latitude, longitude]);
+            setHospitalLookups(prev => ({ ...prev, [key]: { status: 'done', count } }));
         } catch (error) {
-            console.log('Error fetching count of nearby hospitals', error);
+            console.error('Error fetching count of nearby hospitals', error);
+            setHospitalLookups(prev => ({ ...prev, [key]: { status: 'error' } }));
         }
+    };
+
+    const renderHospitalInfo = (latitude, longitude) => {
+        const lookup = hospitalLookups[`${latitude},${longitude}`];
+        if (!lookup || lookup.status === 'loading') {
+            return <span>Loading nearby hospitals...</span>;
+        }
+        if (lookup.status === 'error') {
+            return <span>Couldn&apos;t load nearby hospitals (OpenStreetMap servers are busy). Close and click the marker again to retry.</span>;
+        }
+        return (
+            <div className="location-info">
+                <span>{lookup.count} hospital(s) within 5 km. Enter the location on the map to find out more.</span>
+            </div>
+        );
     };
 
     return (
@@ -71,13 +92,7 @@ const Map = () => {
                     <Popup>
                         <div style={{background: 'white'}}>
                             Earthquake Zone Classification: {location[2]}<br/>
-                            {selectedLocation && selectedLocation[0] === location[0] && selectedLocation[1] === location[1] && hospitalCount ? (
-                                <div className="location-info">
-                                    <span>{hospitalCount} hospital(s) nearby. Enter the location on the map to find out more.</span>
-                                </div>
-                            ) : (
-                                <span>Loading nearby hospitals...</span>
-                            )}
+                            {renderHospitalInfo(location[0], location[1])}
                         </div>
                     </Popup>
                 </Marker>
@@ -91,13 +106,7 @@ const Map = () => {
                     <Popup>
                         <div style={{background: 'white'}}>
                             Cyclone Risk: {location[2] === 2 ? <span>High</span>:<span>Very High</span>}<br/>
-                            {selectedLocation && selectedLocation[0] === location[0] && selectedLocation[1] === location[1] && hospitalCount ? (
-                                <div className="location-info">
-                                    <span>{hospitalCount} hospital(s) nearby. Enter the location on the map to find out more.</span>
-                                </div>
-                            ) : (
-                                <span>Loading nearby hospitals...</span>
-                            )}
+                            {renderHospitalInfo(location[0], location[1])}
                         </div>
                     </Popup>
                 </Marker>
@@ -111,13 +120,7 @@ const Map = () => {
                     <Popup>
                         <div style={{background: 'white'}}>
                             Landslide Prone Zone<br/>
-                            {selectedLocation && selectedLocation[0] === location[0] && selectedLocation[1] === location[1] && hospitalCount ? (
-                                <div className="location-info">
-                                    <span>{hospitalCount} hospital(s) nearby. Enter the location on the map to find out more.</span>
-                                </div>
-                            ) : (
-                                <span>Loading nearby hospitals...</span>
-                            )}
+                            {renderHospitalInfo(location[0], location[1])}
                         </div>
                     </Popup>
                 </Marker>
