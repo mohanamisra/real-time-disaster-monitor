@@ -5,6 +5,7 @@ import Jobs from "./components/Jobs/Jobs.jsx";
 import DamageAssessor from "./components/DamageAssessmentTool/DamageAssessor.jsx";
 import HeatWavePredictor from "./components/HeatWavePredictor/HeatWavePredictor.jsx";
 import StormPredictor from "./components/StormPredictorTool/StormPredictor.jsx";
+import EmergencyNearMe from "./components/EmergencyNearMe/EmergencyNearMe.jsx";
 
 function App() {
     return (
@@ -22,6 +23,9 @@ function App() {
                 <div className="general-area">
                     <section className="map">
                         <Map/>
+                    </section>
+                    <section className="emergency-section">
+                        <EmergencyNearMe/>
                     </section>
                     <section className="tools">
                         <HeatWavePredictor/>

@@ -1,4 +1,8 @@
-// Precomputes how many hospitals lie within 5 km of every hazard-zone marker.
+// Builds the hospital data the dashboard ships with:
+//   - src/services/hospitalCounts.json: how many hospitals lie within 5 km of
+//     every hazard-zone marker (shown in the map popups)
+//   - public/data/hospitals.json: a compact list of every hospital, loaded by
+//     the "Emergency Near Me" section to find the nearest ones to a user
 //
 // The public Overpass servers are often overloaded and answer with error pages,
 // so the map no longer queries them when a marker is clicked. Instead the counts
@@ -11,17 +15,16 @@
 //      names from https://github.com/MachineDigitRobotics/roadlog-hospital-data/releases
 //   2. node scripts/compute-hospital-counts.mjs path/to/hospitals-latest.json
 //
-// Writes src/services/hospitalCounts.json.
 
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { earthquakeLocations, cycloneLocations, landslideLocations } from '../src/services/data.js';
+import { distanceKm } from '../src/services/geo.js';
 
 const RADIUS_METRES = 5000;
-const EARTH_RADIUS_METRES = 6371008.8;
 
 const manifestPath = process.argv[2];
 if (!manifestPath) {
@@ -48,14 +51,6 @@ const hospitals = gunzipSync(compressed).toString('utf8')
 
 const toRadians = (degrees) => degrees * Math.PI / 180;
 
-const distanceMetres = (lat1, lon1, lat2, lon2) => {
-    const dLat = toRadians(lat2 - lat1);
-    const dLon = toRadians(lon2 - lon1);
-    const a = Math.sin(dLat / 2) ** 2
-        + Math.cos(toRadians(lat1)) * Math.cos(toRadians(lat2)) * Math.sin(dLon / 2) ** 2;
-    return 2 * EARTH_RADIUS_METRES * Math.asin(Math.sqrt(a));
-};
-
 // A quick latitude/longitude window skips most of the 56,000 hospitals before
 // the exact great-circle distance is computed.
 const countNear = (lat, lon) => {
@@ -64,7 +59,7 @@ const countNear = (lat, lon) => {
     return hospitals.filter(place =>
         Math.abs(place.lat - lat) <= latWindow
         && Math.abs(place.lon - lon) <= lonWindow
-        && distanceMetres(lat, lon, place.lat, place.lon) <= RADIUS_METRES,
+        && distanceKm(lat, lon, place.lat, place.lon) * 1000 <= RADIUS_METRES,
     ).length;
 };
 
@@ -82,6 +77,28 @@ const output = {
     counts,
 };
 
-const outPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'services', 'hospitalCounts.json');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const outPath = join(root, 'src', 'services', 'hospitalCounts.json');
 writeFileSync(outPath, `${JSON.stringify(output, null, 2)}\n`);
 console.log(`Wrote ${Object.keys(counts).length} marker counts from ${hospitals.length} hospitals (data date ${output.dataDate}) to ${outPath}`);
+
+// Compact list for the "Emergency Near Me" section: one array per hospital,
+// with coordinates rounded to 5 decimals (about 1 m).
+const round5 = (value) => Math.round(value * 1e5) / 1e5;
+const hospitalList = {
+    dataDate: output.dataDate,
+    attribution: output.attribution,
+    fields: ['lat', 'lon', 'name', 'phone', 'address', 'emergency'],
+    rows: hospitals.map(place => [
+        round5(place.lat),
+        round5(place.lon),
+        place.name || '',
+        place.phone || '',
+        place.address || '',
+        place.emergency === 'yes' ? 1 : 0,
+    ]),
+};
+mkdirSync(join(root, 'public', 'data'), { recursive: true });
+const listPath = join(root, 'public', 'data', 'hospitals.json');
+writeFileSync(listPath, JSON.stringify(hospitalList));
+console.log(`Wrote ${hospitalList.rows.length} hospitals to ${listPath}`);

@@ -34,6 +34,13 @@ This project has been built in order to help users monitor the various natural d
 - To refresh the counts, download the latest `hospitals-latest.json` and data file from that repository's releases and run `node scripts/compute-hospital-counts.mjs path/to/hospitals-latest.json`
 - Disaster-prone zones have been identified manually due to absence of relevant API's to do the task
 
+#### Emergency Near Me:
+- One tap on "Use my location" (or a city search) lists the 5 nearest hospitals with distance, address, tap-to-call number where available, an emergency-department badge, and Google Maps directions
+- Shows how close the location is to the earthquake, cyclone and landslide zones on the map
+- "Share my location" sends a Google Maps link to family via WhatsApp, the phone's share sheet, or the clipboard
+- India's emergency numbers (112, 108, 102, 101, 100 and the NDMA disaster helpline 1078) are always one tap away
+- Runs entirely in the browser: the list of 56,000+ OpenStreetMap hospitals ships with the site (`public/data/hospitals.json`) and is only downloaded when the feature is used, so it works even if the backend or third-party APIs are down. Location never leaves the device unless the user shares it
+
 #### Heatwave Predictor and Storm Predictor Tools:
 - Geocoding and weather data retrieved through the OpenWeather API via the backend, which falls back to the keyless Open-Meteo API if OpenWeather is unavailable (elevation comes from OpenTopoData, with the same Open-Meteo fallback)
 - The backend is hosted on Render's free tier, which sleeps when idle, so <b>the first request can take up to a minute</b> while it wakes up

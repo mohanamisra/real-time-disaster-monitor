@@ -1,0 +1,197 @@
+.emergency-near-me {
+    padding: 16px 0 24px;
+    border-bottom: 3px solid #cfcaca;
+}
+
+.emergency-intro {
+    margin-top: 4px;
+    font-style: italic;
+}
+
+.emergency-numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.emergency-number {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 96px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: #b00020;
+    text-decoration: none;
+}
+
+.emergency-number .number,
+.emergency-number .label {
+    color: #ffffff;
+}
+
+.emergency-number .number {
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.emergency-number .label {
+    font-size: 0.75rem;
+}
+
+.emergency-number:hover {
+    background: #7f0017;
+}
+
+.emergency-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.emergency-controls .submit-button {
+    margin-top: 0;
+}
+
+.emergency-controls .locate-button {
+    width: auto;
+    padding: 8px 14px;
+}
+
+.emergency-controls .or {
+    font-style: italic;
+    color: #555555;
+}
+
+.emergency-status {
+    margin-top: 10px;
+    font-style: italic;
+}
+
+.emergency-status.error {
+    color: #8a1c1c;
+}
+
+.results-for {
+    margin-top: 14px;
+}
+
+.results-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 24px;
+    margin-top: 10px;
+}
+
+.emergency-results h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 6px 0 8px;
+}
+
+.nearest-hospitals ol {
+    padding-left: 20px;
+}
+
+.nearest-hospitals li {
+    display: list-item;
+    margin: 0 0 12px;
+    font-style: normal;
+    font-size: 0.95rem;
+}
+
+.hospital-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.hospital-name {
+    font-weight: 600;
+}
+
+.hospital-distance {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.hospital-address,
+.hospital-actions,
+.badge {
+    display: block;
+}
+
+.hospital-address {
+    color: #555555;
+}
+
+.badge {
+    width: fit-content;
+    margin: 2px 0;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #fde7ea;
+    color: #8a1c1c;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.hospital-actions a {
+    margin-right: 14px;
+    color: #0077b6;
+}
+
+.hazard-list {
+    list-style: disc;
+    padding-left: 20px;
+}
+
+.hazard-list li {
+    display: list-item;
+    margin: 0 0 6px;
+    font-style: normal;
+    font-size: 0.95rem;
+}
+
+.hazard-list li.near {
+    color: #8a1c1c;
+    font-weight: 600;
+}
+
+.share-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.share-button {
+    padding: 6px 12px;
+    border-radius: 4px;
+    border: 1px solid #333333;
+    background: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.share-button:hover {
+    background: #333333;
+    color: #f5f5f5;
+}
+
+.emergency-near-me .data-note {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.8rem;
+    color: #555555;
+}
+
+@media (max-width: 900px) {
+    .results-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
