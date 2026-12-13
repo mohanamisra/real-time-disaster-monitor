@@ -13,7 +13,7 @@ header, section {
 .app-container {
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    min-height: 100vh;
     max-width: 100vw;
 }
 
@@ -38,10 +38,19 @@ h2 {
 }
 
 
+/* The sidebar's contents are positioned absolutely, so they don't add to its
+   height: the row's height comes from the main column, the sidebar stretches
+   to match it, and the Help Out section scrolls within the space left over. */
 .sidebar {
-    flex-grow: 1;
+    flex: 0 0 550px;
     max-width: 550px;
-    min-height: 100vh;
+    min-height: 600px;
+    position: relative;
+}
+
+.sidebar-inner {
+    position: absolute;
+    inset: 0;
     display: flex;
     flex-direction: column;
 }

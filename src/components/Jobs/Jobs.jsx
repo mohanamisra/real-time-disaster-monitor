@@ -55,6 +55,7 @@ const Jobs = () => {
     return (
         <section className="help-out">
             <div className="content">
+                <div className="help-out-header">
                 <h2>Help Out</h2>
                 <Autocomplete
                     value={value}
@@ -96,6 +97,7 @@ const Jobs = () => {
                         <TextField {...params} label="Search jobs and volunteering" size="small" />
                     )}
                 />
+                </div>
 
                 <p>Provide assistance and relief to disaster-affected individuals. Live UN openings in India are listed first, followed by UN humanitarian roles elsewhere.</p>
                 {status === 'loading' && <p className="jobs-status">Loading relief jobs…</p>}

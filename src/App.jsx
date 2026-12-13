@@ -15,9 +15,13 @@ function App() {
             </header>
 
             <section className="dashboard-content">
+                {/* The sidebar matches the height of the main column; Help Out
+                    scrolls inside it instead of stretching the page. */}
                 <section className='sidebar'>
-                    <Overview/>
-                    <Jobs/>
+                    <div className="sidebar-inner">
+                        <Overview/>
+                        <Jobs/>
+                    </div>
                 </section>
 
                 <div className="general-area">
