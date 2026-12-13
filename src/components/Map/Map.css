@@ -25,3 +25,8 @@
     height: 34px;
     margin-right: 10px;
 }
+
+.location-info .data-note {
+    font-size: 0.75rem;
+    color: #666666;
+}

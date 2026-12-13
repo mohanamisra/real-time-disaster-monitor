@@ -24,13 +24,14 @@ This project has been built in order to help users monitor the various natural d
 
 #### Help Out Section:
 - Uses the official UN Careers job feed, through the backend, to list UN openings in India first, followed by UN humanitarian and emergency roles elsewhere
+- Always lists official places to find relief jobs and volunteering in India (UNICEF, UNDP, Indian Red Cross Society, ReliefWeb, UN Volunteers, DevNetJobsIndia), so the section stays useful even if the live listings can't be loaded
 - Received data is formatted to suit the user's needs in terms of dates, time and responsiveness
 
 #### The Map Section:
 - Uses React Leaflet, which serves as a wrapper over Leaflet maps, to display the map
 - Disaster-prone zones' geocoding and retrieval is both done using the OSM API
-- Clicking a marker counts hospitals within 5 km using the OSM Overpass API (nodes, ways and relations), falling back to a second public Overpass instance when the main one is busy
-- <b>In case the nearest hospitals aren't retrieved</b>, the public Overpass servers are probably rate-limiting requests; close the popup and click the marker again to retry
+- Clicking a marker shows how many OpenStreetMap hospitals lie within 5 km. The counts are precomputed from a daily OpenStreetMap extract of India's hospitals (github.com/MachineDigitRobotics/roadlog-hospital-data, © OpenStreetMap contributors, ODbL), so popups load instantly and don't depend on the often-overloaded public Overpass servers
+- To refresh the counts, download the latest `hospitals-latest.json` and data file from that repository's releases and run `node scripts/compute-hospital-counts.mjs path/to/hospitals-latest.json`
 - Disaster-prone zones have been identified manually due to absence of relevant API's to do the task
 
 #### Heatwave Predictor and Storm Predictor Tools:

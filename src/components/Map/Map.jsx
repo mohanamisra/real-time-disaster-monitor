@@ -1,6 +1,6 @@
-import React, {useState} from 'react';
+import React from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import {fetchNearbyHospitals} from "../../services/nearby.js";
+import hospitalCounts from "../../services/hospitalCounts.json";
 import {earthquakeLocations, cycloneLocations, landslideLocations} from "../../services/data.js";
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -38,37 +38,22 @@ const landslideIcon = new L.Icon({
 const Map = () => {
     const indiaPosition = [22.3511148, 78.6677428];
     const zoomLevel = 5;
-    // Nearby-hospital lookups, keyed by "lat,long":
-    // { status: 'loading' | 'done' | 'error', count }
-    const [hospitalLookups, setHospitalLookups] = useState({});
-
-    const handleMarkerClick = async (latitude, longitude) => {
-        const key = `${latitude},${longitude}`;
-        const existing = hospitalLookups[key];
-        // Reuse finished or in-flight lookups; retry ones that failed.
-        if (existing && existing.status !== 'error') return;
-
-        setHospitalLookups(prev => ({ ...prev, [key]: { status: 'loading' } }));
-        try {
-            const count = await fetchNearbyHospitals(latitude, longitude);
-            setHospitalLookups(prev => ({ ...prev, [key]: { status: 'done', count } }));
-        } catch (error) {
-            console.error('Error fetching count of nearby hospitals', error);
-            setHospitalLookups(prev => ({ ...prev, [key]: { status: 'error' } }));
-        }
-    };
-
+    // Hospital counts are precomputed from a daily OpenStreetMap extract
+    // (see scripts/compute-hospital-counts.mjs), so a marker click needs no
+    // network request and can't be broken by the overloaded Overpass servers.
     const renderHospitalInfo = (latitude, longitude) => {
-        const lookup = hospitalLookups[`${latitude},${longitude}`];
-        if (!lookup || lookup.status === 'loading') {
-            return <span>Loading nearby hospitals...</span>;
-        }
-        if (lookup.status === 'error') {
-            return <span>Couldn&apos;t load nearby hospitals (OpenStreetMap servers are busy). Close and click the marker again to retry.</span>;
+        const count = hospitalCounts.counts[`${latitude},${longitude}`];
+        if (count === undefined) {
+            return <span>Hospital data isn&apos;t available for this location.</span>;
         }
         return (
             <div className="location-info">
-                <span>{lookup.count} hospital(s) within 5 km. Enter the location on the map to find out more.</span>
+                <span>
+                    {count === 0 ? 'No hospitals mapped' : `${count} hospital${count === 1 ? '' : 's'}`} within 5 km.
+                    Enter the location on the map to find out more.
+                </span>
+                <br/>
+                <span className="data-note">Source: OpenStreetMap, {hospitalCounts.dataDate}</span>
             </div>
         );
     };
@@ -85,9 +70,6 @@ const Map = () => {
                     position={location}
                     icon={earthquakeIcon}
                     key={i}
-                    eventHandlers={{
-                        click: ()=>{handleMarkerClick(location[0], location[1])}
-                    }}
                 >
                     <Popup>
                         <div style={{background: 'white'}}>
@@ -99,9 +81,6 @@ const Map = () => {
             ))}
             {cycloneLocations.map((location, i) => (
                 <Marker position={location} icon={cycloneIcon} key={i}
-                        eventHandlers={{
-                            click: ()=>{handleMarkerClick(location[0], location[1])}
-                        }}
                 >
                     <Popup>
                         <div style={{background: 'white'}}>
@@ -113,9 +92,6 @@ const Map = () => {
             ))}
             {landslideLocations.map((location, i) => (
                 <Marker position={location} icon={landslideIcon} key={i}
-                        eventHandlers={{
-                            click: ()=>{handleMarkerClick(location[0], location[1])}
-                        }}
                 >
                     <Popup>
                         <div style={{background: 'white'}}>

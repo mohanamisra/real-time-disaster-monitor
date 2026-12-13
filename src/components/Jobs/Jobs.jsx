@@ -2,6 +2,7 @@ import React from 'react';
 import { useEffect, useState } from "react";
 import { fetchJobs } from "../../services/index.js";
 import { describeError } from "../../services/api.js";
+import { helpResources } from "../../services/helpResources.js";
 import Autocomplete, { createFilterOptions } from '@mui/material/Autocomplete';
 import './Jobs.css';
 import TextField from "@mui/material/TextField";
@@ -41,8 +42,9 @@ const Jobs = () => {
             })
             .catch(fetchError => {
                 if (cancelled) return;
+                // The built-in resources below still give visitors somewhere to go.
                 console.error('Error fetching jobs', fetchError);
-                setError(describeError(fetchError, 'Live job listings from UN Careers are unavailable right now. Please check back later.'));
+                setError(describeError(fetchError, 'Live UN listings couldn\'t be loaded right now.'));
                 setStatus('error');
             });
         return () => {
@@ -73,7 +75,7 @@ const Jobs = () => {
                     clearOnBlur
                     handleHomeEndKeys
                     id="job-search"
-                    options={jobsList}
+                    options={[...jobsList, ...helpResources]}
                     getOptionLabel={(option) => {
                         if (typeof option === 'string') {
                             return option;
@@ -91,15 +93,15 @@ const Jobs = () => {
                     style={{ width: '90%', margin: '12px 0px' }}
                     freeSolo
                     renderInput={(params) => (
-                        <TextField {...params} label="Search for Jobs" size="small" />
+                        <TextField {...params} label="Search jobs and volunteering" size="small" />
                     )}
                 />
 
                 <p>Provide assistance and relief to disaster-affected individuals. Live UN openings in India are listed first, followed by UN humanitarian roles elsewhere.</p>
                 {status === 'loading' && <p className="jobs-status">Loading relief jobs…</p>}
-                {status === 'error' && <p className="jobs-status">{error}</p>}
+                {status === 'error' && <p className="jobs-status">{error} See the organisations below for current openings.</p>}
                 {status === 'done' && jobsList.length === 0 && (
-                    <p className="jobs-status">No open UN relief roles are listed right now.</p>
+                    <p className="jobs-status">No open UN relief roles are listed right now. See the organisations below for current openings.</p>
                 )}
                 <ul className="jobs">
                     {jobsList.map((job, index) => (
@@ -114,6 +116,23 @@ const Jobs = () => {
                             <span className="source"><span className="label">Employer</span>: {job.source}</span>
                             <span className="location"><span className="label">Location</span>: {job.location}</span>
                             <span className="closing"><span className="label">Apply by</span>: {job.closing}</span>
+                        </li>
+                    ))}
+                </ul>
+
+                <h3 className="resources-heading">More ways to help in India</h3>
+                <ul className="jobs resources">
+                    {helpResources.map(resource => (
+                        <li className="job-card" key={resource.url}>
+                            <div className="card-top">
+                                <span className="title">{resource.title}</span>
+                                <span className="url"> <a href={resource.url}
+                                                         target="_blank"
+                                                         rel="noopener noreferrer"
+                                                         aria-label={`Open ${resource.title} (third-party site)`}>(Visit)</a></span>
+                            </div>
+                            <span className="source"><span className="label">From</span>: {resource.source}</span>
+                            <span className="description">{resource.description}</span>
                         </li>
                     ))}
                 </ul>

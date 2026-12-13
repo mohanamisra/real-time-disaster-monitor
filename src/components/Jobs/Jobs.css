@@ -41,3 +41,12 @@
 .job-card>span>.label {
     font-weight: 500;
 }
+.resources-heading {
+    font-size: 1.15rem;
+    font-weight: 500;
+    margin-top: 20px;
+}
+
+.job-card > .description {
+    color: #444444;
+}
